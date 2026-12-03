@@ -13,6 +13,7 @@ import { IS_LOCAL_CAPTCHA_BYPASS } from "../../features/auth/captcha";
 import { useRegister } from "../../features/auth/hooks/useRegister";
 import { useCurrentUser } from "../../features/users/hooks/useCurrentUser";
 import { getErrorMessage } from "../../lib/errors";
+import { useTranslation } from "react-i18next";
 
 const schema = z
   .object({
@@ -24,6 +25,7 @@ const schema = z
     password: passwordSchema,
     confirmPassword: z.string(),
     captchaToken: z.string(),
+    termsAccepted: z.boolean().refine((accepted) => accepted, "Debes aceptar los Términos y Condiciones"),
   })
   .superRefine((data, context) => {
     if (!IS_LOCAL_CAPTCHA_BYPASS && !data.captchaToken) {
@@ -46,6 +48,7 @@ const schema = z
 type RegisterForm = z.infer<typeof schema>;
 
 export default function Register() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const from = (location.state as { from?: string } | null)?.from ?? "/";
@@ -65,7 +68,7 @@ export default function Register() {
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(schema),
-    defaultValues: { captchaToken: "" },
+    defaultValues: { captchaToken: "", termsAccepted: false },
   });
 
   const password = useWatch({ control, name: "password" }) ?? "";
@@ -83,6 +86,7 @@ export default function Register() {
         email: values.email,
         password: values.password,
         captchaToken: values.captchaToken,
+        termsAccepted: values.termsAccepted,
       },
       {
         onSuccess: (result) =>
@@ -141,6 +145,26 @@ export default function Register() {
           error={errors.confirmPassword?.message}
           {...register("confirmPassword")}
         />
+
+        <div>
+          <label className="flex items-start gap-2 text-sm text-foreground/80">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-primary"
+              {...register("termsAccepted")}
+            />
+            <span>
+              {t("terms.acceptLabel")}
+              {" "}
+              <Link to="/terms" target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                {t("terms.title")}
+              </Link>.
+            </span>
+          </label>
+          {errors.termsAccepted?.message && (
+            <p role="alert" className="mt-1 text-xs text-red-500">{errors.termsAccepted.message}</p>
+          )}
+        </div>
 
         <CaptchaField
           key={captchaKey}

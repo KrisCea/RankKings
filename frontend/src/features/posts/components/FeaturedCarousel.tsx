@@ -3,13 +3,22 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { useFeaturedPosts } from "../hooks/useFeaturedPosts";
 import { getErrorMessage } from "../../../lib/errors";
+import type { CategoryId } from "../../../categories/types";
 
 // Tamaño de cada slide: más alto en móvil, panorámico en pantallas medianas y grandes.
 // El tope de altura evita que en pantallas enormes el slider ocupe más que la ventana.
 const SLIDE_SIZE = "aspect-[4/3] md:aspect-[16/9] max-h-[70vh]";
+const AUTOPLAY_DELAY = 5000;
 
-export default function FeaturedCarousel() {
-  const { data: posts, isLoading, isError, error } = useFeaturedPosts();
+interface FeaturedCarouselProps {
+  categoryId?: CategoryId;
+}
+
+export default function FeaturedCarousel({ categoryId }: FeaturedCarouselProps) {
+  const { data: featuredPosts, isLoading, isError, error } = useFeaturedPosts();
+  const posts = categoryId
+    ? featuredPosts?.filter((post) => post.category === categoryId)
+    : featuredPosts;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -46,6 +55,23 @@ export default function FeaturedCarousel() {
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
   }, [count]);
+
+  useEffect(() => {
+    if (count < 2) return;
+
+    const timeoutId = window.setTimeout(() => {
+      const container = scrollRef.current;
+      if (!container) return;
+
+      const nextIndex = (activeIndex + 1) % count;
+      container.scrollTo({
+        left: container.clientWidth * nextIndex,
+        behavior: "smooth",
+      });
+    }, AUTOPLAY_DELAY);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeIndex, count]);
 
   if (isLoading) {
     return (

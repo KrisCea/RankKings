@@ -12,8 +12,13 @@ const itemDetailPage = lazy(() => import("../pages/ItemPage/ItemPage"));
 const libraryPage = lazy(() => import("../pages/LibraryPage/LibraryPage"));
 const verifyEmailPage = lazy(() => import("../pages/VerifyEmailPage/VerifyEmailPage"));
 const adminModerationPage = lazy(() => import("../pages/AdminModeration/AdminModeration"));
+const adminReportsPage = lazy(() => import("../pages/AdminReports/AdminReports"));
 const adminUsersPage = lazy(() => import("../pages/AdminUsers/AdminUsers"));
 const accountVerificationPage = lazy(() => import("../pages/AccountVerification/AccountVerification"));
+const categoryPage = lazy(() => import("../pages/CategoryPage/CategoryPage"));
+const searchPage = lazy(() => import("../pages/SearchPage/SearchPage"));
+const settingsPage = lazy(() => import("../pages/SettingsPage/SettingsPage"));
+const termsPage = lazy(() => import("../pages/TermsPage/TermsPage"));
 
 function lazyPage(page: ReactElement) {
   return (
@@ -38,8 +43,13 @@ export const router = createBrowserRouter([
       { path: "library", element: lazyPage(createElement(libraryPage)) },
       { path: "verify-email", element: lazyPage(createElement(verifyEmailPage)) },
       { path: "admin/moderation", element: lazyPage(createElement(adminModerationPage)) },
+      { path: "admin/reports", element: lazyPage(createElement(adminReportsPage)) },
       { path: "admin/users", element: lazyPage(createElement(adminUsersPage)) },
       { path: "verification", element: lazyPage(createElement(accountVerificationPage)) },
+      { path: "search", element: lazyPage(createElement(searchPage)) },
+      { path: "settings", element: lazyPage(createElement(settingsPage)) },
+      { path: "terms", element: lazyPage(createElement(termsPage)) },
+      { path: ":categoryId", element: lazyPage(createElement(categoryPage)) },
     ],
   },
 ]);

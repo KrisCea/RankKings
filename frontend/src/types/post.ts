@@ -22,6 +22,8 @@ export type PostKind = "item" | "review";
 
 export interface PostReview {
   authorScore: number | null; // null cuando el autor no puntuó el ítem
+  likesCount: number;
+  likedByCurrentUser: boolean;
 }
 
 export interface Post {
@@ -33,6 +35,7 @@ export interface Post {
   media: PostMedia[];
   rankableItem: RankableItem;
   review?: PostReview; // solo cuando kind === "review"
+  parentPostId?: string;
 
   votesCount: number;
   votedByCurrentUser: boolean;

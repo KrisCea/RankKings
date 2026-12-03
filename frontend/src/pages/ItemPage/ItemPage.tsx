@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Star } from "lucide-react";
 import DeleteContentButton from "../../components/ui/DeleteContentButton";
 import Tabs, { type TabItem } from "../../components/ui/Tabs";
@@ -29,6 +30,11 @@ import SaveButton from "../../features/items/components/SaveButton";
 import { getErrorMessage } from "../../lib/errors";
 import { deletePost } from "../../features/posts/api";
 import { useCurrentUser } from "../../features/users/hooks/useCurrentUser";
+import {
+  getMyOwnershipClaims,
+  submitOwnershipClaim,
+  type OwnershipClaimInput,
+} from "../../features/items/api";
 
 type ItemTab = "reviews" | "children" | "links" | "details";
 
@@ -39,11 +45,32 @@ export default function ItemPage() {
 
   const [tab, setTab] = useState<ItemTab>("reviews");
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [ownershipFormOpen, setOwnershipFormOpen] = useState(false);
+  const [ownershipType, setOwnershipType] = useState<OwnershipClaimInput["ownershipType"]>("creator");
+  const [ownershipEmail, setOwnershipEmail] = useState("");
+  const [ownershipLink, setOwnershipLink] = useState("");
+  const [ownershipExplanation, setOwnershipExplanation] = useState("");
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
   const [sharePostId, setSharePostId] = useState<string | null>(null);
 
   const { data: item, isLoading, isError } = useItem(id);
   const { data: currentUser } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const myOwnershipClaims = useQuery({
+    queryKey: ["myOwnershipClaims"],
+    queryFn: getMyOwnershipClaims,
+    enabled: Boolean(currentUser),
+  });
+  const ownershipClaim = useMutation({
+    mutationFn: (input: OwnershipClaimInput) => submitOwnershipClaim(id ?? "", input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["item", id] }),
+        queryClient.invalidateQueries({ queryKey: ["myOwnershipClaims"] }),
+      ]);
+      setOwnershipFormOpen(false);
+    },
+  });
   const { data: parent } = useItem(item?.parentId);
   const {
     data: itemPost,
@@ -82,6 +109,16 @@ export default function ItemPage() {
     else navigate(-1);
   }
 
+  function submitOwnershipRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    ownershipClaim.mutate({
+      ownershipType,
+      contactEmail: ownershipEmail.trim(),
+      officialLink: ownershipLink.trim() || undefined,
+      explanation: ownershipExplanation.trim(),
+    });
+  }
+
   if (isLoading) {
     return <div className="mx-auto h-96 max-w-2xl animate-pulse rounded-xl bg-surface" />;
   }
@@ -96,6 +133,7 @@ export default function ItemPage() {
   const noItemPost = isAxiosError(itemPostError) && itemPostError.response?.status === 404;
   const directRating = itemPost?.averageRating ?? item.averageRating;
   const directCount = itemPost?.ratingsCount ?? item.ratingsCount;
+  const myClaim = myOwnershipClaims.data?.find((claim) => claim.itemId === item.id);
 
   const tabs: TabItem<ItemTab>[] = [
     { id: "reviews", label: "Reseñas", count: reviews?.length },
@@ -176,6 +214,112 @@ export default function ItemPage() {
           Este Rankable Item está pendiente de revisión y aún no es visible para otras personas.
         </p>
       )}
+
+      <section className="mb-4 rounded-xl border border-foreground/10 bg-surface p-4">
+        <h2 className="font-semibold text-foreground">Titularidad y monetización</h2>
+        {item.monetizationEligible ? (
+          <p className="mt-1 text-sm text-green-700">
+            Titularidad aprobada y cuenta verificada. Este contenido es elegible para atribución de ingresos cuando se habilite la monetización.
+          </p>
+        ) : item.ownershipStatus === "disputed" ? (
+          <p role="status" className="mt-1 text-sm text-foreground/70">
+            Hay una reclamación en disputa. La atribución de ingresos está congelada hasta que administración la resuelva.
+          </p>
+        ) : item.ownershipStatus === "pending" ? (
+          <p role="status" className="mt-1 text-sm text-foreground/70">
+            La titularidad fue declarada y está pendiente de revisión administrativa. No se atribuyen ingresos todavía.
+          </p>
+        ) : item.ownershipStatus === "rejected" ? (
+          <p className="mt-1 text-sm text-foreground/70">
+            La solicitud de titularidad fue rechazada. Consulta con administración si necesitas más información.
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-foreground/70">
+            Esta obra no tiene titularidad validada; subirla no concede derechos ni atribuye ingresos al uploader.
+          </p>
+        )}
+        {myClaim?.status === "pending" && (
+          <p className="mt-2 text-sm text-primary">Tu solicitud está en revisión.</p>
+        )}
+        {myClaim?.status === "rejected" && myClaim.reviewReason && (
+          <p className="mt-2 text-sm text-red-600">Motivo de rechazo: {myClaim.reviewReason}</p>
+        )}
+        {currentUser && item.moderationStatus === "approved" && !item.monetizationEligible
+          && myClaim?.status !== "pending" && myClaim?.status !== "approved" && (
+          <button
+            type="button"
+            onClick={requireAuth(() => setOwnershipFormOpen((open) => !open))}
+            className="mt-3 rounded-full border border-primary px-4 py-2 text-sm font-medium text-primary"
+          >
+            {ownershipFormOpen ? "Cerrar solicitud" : "Solicitar titularidad"}
+          </button>
+        )}
+        {ownershipFormOpen && (
+          <form onSubmit={submitOwnershipRequest} className="mt-4 flex flex-col gap-3 border-t border-foreground/10 pt-4">
+            <label className="flex flex-col gap-1 text-sm">
+              Mi relación con los derechos
+              <select
+                value={ownershipType}
+                onChange={(event) => setOwnershipType(event.target.value as OwnershipClaimInput["ownershipType"])}
+                className="rounded border border-foreground/20 bg-background p-2"
+              >
+                <option value="creator">Soy el creador o titular</option>
+                <option value="representative">Soy representante autorizado</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Correo de contacto para la revisión
+              <input
+                type="email"
+                required
+                maxLength={254}
+                value={ownershipEmail}
+                onChange={(event) => setOwnershipEmail(event.target.value)}
+                className="rounded border border-foreground/20 bg-background p-2"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Enlace oficial (opcional)
+              <input
+                type="url"
+                pattern="https://.*"
+                maxLength={2048}
+                value={ownershipLink}
+                onChange={(event) => setOwnershipLink(event.target.value)}
+                className="rounded border border-foreground/20 bg-background p-2"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Explica tu relación con la obra
+              <textarea
+                required
+                maxLength={2000}
+                rows={3}
+                value={ownershipExplanation}
+                onChange={(event) => setOwnershipExplanation(event.target.value)}
+                className="rounded border border-foreground/20 bg-background p-2"
+              />
+            </label>
+            <p className="text-xs text-foreground/60">
+              {currentUser?.id === item.uploadedBy && currentUser.isVerified && ownershipType === "creator"
+                ? "Como uploader verificado, tu declaración de creador se aprueba automáticamente."
+                : "Administración revisará la solicitud; la evidencia adicional se coordina por correo, fuera de RankKings. Para habilitar atribución de ingresos, la cuenta debe estar verificada."}
+            </p>
+            {ownershipClaim.error && (
+              <p role="alert" className="text-sm text-red-500">
+                {getErrorMessage(ownershipClaim.error, "No se pudo enviar la solicitud.")}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={ownershipClaim.isPending}
+              className="self-start rounded-full bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {ownershipClaim.isPending ? "Enviando…" : "Enviar solicitud"}
+            </button>
+          </form>
+        )}
+      </section>
 
       {item.description && (
         <p className="mb-4 text-sm text-foreground/80">{item.description}</p>

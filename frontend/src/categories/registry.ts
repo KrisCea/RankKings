@@ -6,6 +6,7 @@ import { concerts } from "./definitions/concerts";
 import { movies } from "./definitions/movies";
 import { music } from "./definitions/music";
 import { podcasts } from "./definitions/podcasts";
+import { series } from "./definitions/series";
 import { videogames } from "./definitions/videogames";
 import type { CategoryDefinition, CategoryId } from "./types";
 import type { IdentifierDefinition } from "../types/identifier";
@@ -25,6 +26,7 @@ export const CATEGORY_DEFINITIONS: Record<CategoryId, CategoryDefinition> = {
   podcasts,
   books,
   movies,
+  series,
   concerts,
   videogames,
   art,

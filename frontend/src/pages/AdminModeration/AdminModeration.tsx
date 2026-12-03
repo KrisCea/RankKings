@@ -92,7 +92,7 @@ export default function AdminModeration() {
       lastPage.page.hasMore && lastPage.page.nextCursor
         ? lastPage.page.nextCursor
         : undefined,
-    enabled: user?.role === "admin",
+    enabled: user?.role === "admin" || user?.role === "moderator",
   });
 
   const decision = useMutation({
@@ -130,7 +130,7 @@ export default function AdminModeration() {
     );
   }
 
-  if (user.role !== "admin") {
+  if (user.role !== "admin" && user.role !== "moderator") {
     return (
       <p role="alert" className="mx-auto max-w-2xl py-12 text-center text-foreground/60">
         No tienes permisos para acceder a esta página.
@@ -153,6 +153,9 @@ export default function AdminModeration() {
         <p className="mt-1 text-sm text-foreground/60">
           Revisa Rankable Items y, si aún existen, registros antiguos que ya estaban pendientes.
         </p>
+        <Link to="/admin/reports" className="mt-2 inline-block text-sm text-primary hover:underline">
+          Revisar reportes de publicaciones y cuentas
+        </Link>
       </header>
 
       <div className="mb-5 flex flex-wrap gap-3">

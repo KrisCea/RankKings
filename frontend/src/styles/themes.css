@@ -16,70 +16,149 @@
   --color-accent: #ECC94B;
 }
 
-/* ----------------------------------- */
-/* TEMAS POR CATEGORÍA (escalabilidad) */
-/* ----------------------------------- */
-
-[data-theme="movies"] {
-  --color-background: #FBFBFE;
-  --color-surface: #FFFFFF;
-  --color-foreground: #1A1625;
-  --color-primary: #6B46C1;
-  --color-accent: #D69E2E;
-}
-
-.dark [data-theme="movies"] {
-  --color-background: #13111C;
-  --color-surface: #1E1B2E;
-  --color-foreground: #E2E8F0;
-  --color-primary: #9F7AEA;
-  --color-accent: #ECC94B;
-}
-
+/* Colores claros por categoría. Los selectores usan los IDs de CategoryId. */
 [data-theme="music"] {
-  --color-background: #FBFBFE;
-  --color-surface: #FFFFFF;
-  --color-foreground: #1A1625;
-  --color-primary: #6B46C1;
-  --color-accent: #D69E2E;
-}
-
-.dark [data-theme="music"] {
-  --color-background: #13111C;
-  --color-surface: #1E1B2E;
-  --color-foreground: #E2E8F0;
-  --color-primary: #9F7AEA;
-  --color-accent: #ECC94B;
+  --color-background: #CCE8C8;
+  --color-surface: #85AB7D;
+  --color-foreground: #8254AB;
+  --color-primary: #267D39;
+  --color-accent: #12A16C;
 }
 
 [data-theme="art"] {
-  --color-background: #FBFBFE;
-  --color-surface: #FFFFFF;
-  --color-foreground: #1A1625;
-  --color-primary: #6B46C1;
-  --color-accent: #D69E2E;
+  --color-background: #F5EACB;
+  --color-surface: #BFA47E;
+  --color-foreground: #91431A;
+  --color-primary: #F092A7;
+  --color-accent: #8AC767;
 }
 
-.dark [data-theme="art"] {
-  --color-background: #13111C;
-  --color-surface: #1E1B2E;
-  --color-foreground: #E2E8F0;
-  --color-primary: #9F7AEA;
-  --color-accent: #ECC94B;
+[data-theme="movies"] {
+  --color-background: #CEC2EB;
+  --color-surface: #7E82BF;
+  --color-foreground: #870867;
+  --color-primary: #5740C2;
+  --color-accent: #E0B31F;
 }
 
 [data-theme="books"] {
-  --color-background: #FBFBFE;
-  --color-surface: #FFFFFF;
-  --color-foreground: #1A1625;
-  --color-primary: #6B46C1;
-  --color-accent: #D69E2E;
+  --color-background: #D1B692;
+  --color-surface: #9E8242;
+  --color-foreground: #0261A3;
+  --color-primary: #777FC9;
+  --color-accent: #B0419F;
+}
+
+[data-theme="series"] {
+  --color-background: #F7CAB2;
+  --color-surface: #D49F68;
+  --color-foreground: #B51E0E;
+  --color-primary: #E3815F;
+  --color-accent: #DBBD09;
+}
+
+[data-theme="videogames"] {
+  --color-background: #D8C4F5;
+  --color-surface: #B085CC;
+  --color-foreground: #8333B5;
+  --color-primary: #9AD7D9;
+  --color-accent: #54FFAA;
+}
+
+[data-theme="boardgames"] {
+  --color-background: #FAD4E7;
+  --color-surface: #D980A5;
+  --color-foreground: #9E4518;
+  --color-primary: #E8BB10;
+  --color-accent: #3A64CF;
+}
+
+[data-theme="concerts"] {
+  --color-background: #C3D6E6;
+  --color-surface: #87AFCC;
+  --color-foreground: #0B8F8C;
+  --color-primary: #6438A6;
+  --color-accent: #D6A124;
+}
+
+[data-theme="podcasts"] {
+  --color-background: #ADDBA7;
+  --color-surface: #65A66E;
+  --color-foreground: #1E6B29;
+  --color-primary: #E3DEC1;
+  --color-accent: #C44D71;
+}
+
+/* En oscuro se conservan los matices de cada categoría con fondos profundos,
+   superficies elevadas y colores de texto/acción aclarados para el contraste. */
+.dark [data-theme="music"] {
+  --color-background: #162319;
+  --color-surface: #263A2A;
+  --color-foreground: #D2B9EA;
+  --color-primary: #68C980;
+  --color-accent: #53D69A;
+}
+
+.dark [data-theme="art"] {
+  --color-background: #2A2116;
+  --color-surface: #413225;
+  --color-foreground: #F2B487;
+  --color-primary: #F3A0B4;
+  --color-accent: #A9DF83;
+}
+
+.dark [data-theme="movies"] {
+  --color-background: #201A2B;
+  --color-surface: #332B47;
+  --color-foreground: #E99DD8;
+  --color-primary: #9B87F5;
+  --color-accent: #F2CE55;
 }
 
 .dark [data-theme="books"] {
-  --color-background: #13111C;
-  --color-surface: #1E1B2E;
-  --color-foreground: #E2E8F0;
-  --color-primary: #9F7AEA;
-  --color-accent: #ECC94B;
+  --color-background: #241C14;
+  --color-surface: #3A3020;
+  --color-foreground: #83C5F5;
+  --color-primary: #9FA7F2;
+  --color-accent: #E38CCF;
+}
+
+.dark [data-theme="series"] {
+  --color-background: #2A1B16;
+  --color-surface: #443023;
+  --color-foreground: #FFAA92;
+  --color-primary: #F19878;
+  --color-accent: #EBD65E;
+}
+
+.dark [data-theme="videogames"] {
+  --color-background: #21172C;
+  --color-surface: #382541;
+  --color-foreground: #D4A0F4;
+  --color-primary: #93E5E8;
+  --color-accent: #74FFC0;
+}
+
+.dark [data-theme="boardgames"] {
+  --color-background: #2B1B24;
+  --color-surface: #432633;
+  --color-foreground: #F0A678;
+  --color-primary: #F3CE59;
+  --color-accent: #83A6FF;
+}
+
+.dark [data-theme="concerts"] {
+  --color-background: #17222C;
+  --color-surface: #283947;
+  --color-foreground: #7EDBD7;
+  --color-primary: #B89AF0;
+  --color-accent: #F3C665;
+}
+
+.dark [data-theme="podcasts"] {
+  --color-background: #172519;
+  --color-surface: #263A2A;
+  --color-foreground: #9BE7A0;
+  --color-primary: #E3DEC1;
+  --color-accent: #F07A9B;
 }

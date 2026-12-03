@@ -1,4 +1,4 @@
-export type UserRole = "user" | "admin";
+export type UserRole = "user" | "moderator" | "admin";
 export type AccountType = "individual" | "business";
 export type AccountVerificationStatus = "unverified" | "pending" | "verified" | "rejected";
 
@@ -24,4 +24,5 @@ export interface UserProfile extends UserSummary {
   followingCount: number;
   postsCount: number;
   isFollowedByCurrentUser: boolean;
+  isFavoritedByCurrentUser: boolean;
 }

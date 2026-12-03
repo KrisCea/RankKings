@@ -31,6 +31,10 @@ export default function CreatePost() {
   const [description, setDescription] = useState("");
   const [year, setYear] = useState("");
   const [identifiers, setIdentifiers] = useState<Record<string, string>>({});
+  const [ownershipType, setOwnershipType] = useState<"" | "creator" | "representative">("");
+  const [ownershipEmail, setOwnershipEmail] = useState("");
+  const [ownershipLink, setOwnershipLink] = useState("");
+  const [ownershipExplanation, setOwnershipExplanation] = useState("");
   const [cover, setCover] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -178,6 +182,23 @@ export default function CreatePost() {
       setValidationError("Escribe una descripción para la publicación.");
       return;
     }
+    if (ownershipType) {
+      if (!ownershipEmail.trim() || !ownershipExplanation.trim()) {
+        setValidationError("Para solicitar titularidad, indica un correo de contacto y explica tu relación con la obra.");
+        return;
+      }
+      if (ownershipLink.trim()) {
+        try {
+          if (new URL(ownershipLink.trim()).protocol !== "https:") {
+            setValidationError("El enlace oficial debe usar HTTPS.");
+            return;
+          }
+        } catch {
+          setValidationError("Ingresa un enlace oficial válido.");
+          return;
+        }
+      }
+    }
 
     const error = validateMedia();
     if (error) {
@@ -212,6 +233,14 @@ export default function CreatePost() {
         description: description.trim() || undefined,
         year: year ? Number(year) : undefined,
         identifiers: categoryIdentifiers,
+        ...(ownershipType
+          ? {
+              ownershipType,
+              contactEmail: ownershipEmail.trim(),
+              officialLink: ownershipLink.trim() || undefined,
+              ownershipExplanation: ownershipExplanation.trim(),
+            }
+          : {}),
       },
       caption: caption.trim(),
     });
@@ -356,6 +385,70 @@ export default function CreatePost() {
                           <span className="text-xs text-foreground/60">{identifier.description}</span>
                         </label>
                       ))}
+                      <fieldset className="flex flex-col gap-3 rounded-lg border border-foreground/10 p-4">
+                        <legend className="px-1 text-sm font-medium">Titularidad y monetización</legend>
+                        <p className="text-xs text-foreground/60">
+                          Puedes publicar una obra aunque no sea tuya. En ese caso no se atribuirán ingresos a tu cuenta.
+                          Si tienes una cuenta verificada y declaras ser el creador, la titularidad se aprueba automáticamente. Las declaraciones de representación o de titulares de obras ya publicadas requieren revisión administrativa; la evidencia adicional se coordina por correo.
+                        </p>
+                        <label className="flex flex-col gap-1 text-sm">
+                          Mi relación con los derechos
+                          <select
+                            value={ownershipType}
+                            onChange={(event) =>
+                              setOwnershipType(event.target.value as "" | "creator" | "representative")
+                            }
+                            className="rounded border border-foreground/20 bg-background p-2"
+                          >
+                            <option value="">No reclamo titularidad</option>
+                            <option value="creator">Soy el creador o titular</option>
+                            <option value="representative">Soy representante autorizado</option>
+                          </select>
+                        </label>
+                        {ownershipType && (
+                          <>
+                            <label className="flex flex-col gap-1 text-sm">
+                              Correo de contacto para la revisión
+                              <input
+                                type="email"
+                                required
+                                maxLength={254}
+                                value={ownershipEmail}
+                                onChange={(event) => setOwnershipEmail(event.target.value)}
+                                className="rounded border border-foreground/20 bg-background p-2"
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1 text-sm">
+                              Enlace oficial (opcional)
+                              <input
+                                type="url"
+                                pattern="https://.*"
+                                maxLength={2048}
+                                value={ownershipLink}
+                                onChange={(event) => setOwnershipLink(event.target.value)}
+                                placeholder="https://sitio-oficial.example"
+                                className="rounded border border-foreground/20 bg-background p-2"
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1 text-sm">
+                              Explica tu relación con la obra
+                              <textarea
+                                required
+                                maxLength={2000}
+                                rows={3}
+                                value={ownershipExplanation}
+                                onChange={(event) => setOwnershipExplanation(event.target.value)}
+                                className="rounded border border-foreground/20 bg-background p-2"
+                              />
+                            </label>
+                            <p className="text-xs text-foreground/60">
+                              {ownershipType === "creator" && user?.isVerified
+                                ? "La declaración de creador de una cuenta verificada se aprueba automáticamente."
+                                : "La titularidad queda pendiente de revisión; para habilitar atribución de ingresos, la cuenta titular debe estar verificada."}
+                            </p>
+                          </>
+                        )}
+                      </fieldset>
                 </>
               )}
               {!itemId && (

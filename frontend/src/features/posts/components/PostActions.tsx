@@ -3,6 +3,7 @@ import VoteButton from "./VoteButton";
 import RatingControl from "./RatingControl";
 import RatingBadge from "./RatingBadge";
 import type { Post } from "../../../types/post";
+import ReportButton from "../../reports/components/ReportButton";
 
 interface PostActionsProps {
   post: Post;
@@ -49,7 +50,10 @@ export default function PostActions({
           </button>
         </div>
 
-        <RatingBadge averageRating={post.averageRating} ratingsCount={post.ratingsCount} />
+        <div className="flex items-center gap-3">
+          <ReportButton targetType="post" targetId={post.id} targetOwnerId={post.author.id} />
+          <RatingBadge averageRating={post.averageRating} ratingsCount={post.ratingsCount} />
+        </div>
       </div>
 
       <RatingControl

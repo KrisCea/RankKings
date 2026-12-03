@@ -6,18 +6,23 @@ import {
   approveAccountVerification,
   getPendingVerificationRequests,
   promoteUserToAdmin,
+  promoteUserToModerator,
   rejectAccountVerification,
 } from "../../features/users/api";
 import { getErrorMessage } from "../../lib/errors";
+import AdminOwnershipClaims from "./AdminOwnershipClaims";
 
 export default function AdminUsers() {
   const { data: user, isLoading: userLoading } = useCurrentUser();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [moderatorEmail, setModeratorEmail] = useState("");
+  const [moderatorMessage, setModeratorMessage] = useState("");
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const queryClient = useQueryClient();
   const promotion = useMutation({ mutationFn: promoteUserToAdmin });
+  const moderatorPromotion = useMutation({ mutationFn: promoteUserToModerator });
   const verificationRequests = useQuery({
     queryKey: ["adminVerificationRequests"],
     queryFn: getPendingVerificationRequests,
@@ -80,6 +85,21 @@ export default function AdminUsers() {
       userId: rejectingId,
       action: "reject",
       reason: rejectionReason.trim(),
+    });
+  }
+
+  function submitModeratorPromotion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setModeratorMessage("");
+    moderatorPromotion.mutate(moderatorEmail.trim(), {
+      onSuccess: (result) => {
+        setModeratorMessage(
+          result.changed
+            ? `@${result.username} ahora es moderador.`
+            : `@${result.username} ya tenía permisos de moderación.`
+        );
+        setModeratorEmail("");
+      },
     });
   }
 
@@ -194,6 +214,8 @@ export default function AdminUsers() {
         </div>
       </section>
 
+      <AdminOwnershipClaims />
+
       <h2 className="mb-3 text-lg font-semibold">Administradores</h2>
       <form
         onSubmit={submitPromotion}
@@ -228,6 +250,38 @@ export default function AdminUsers() {
             {message}
           </p>
         )}
+      </form>
+
+      <h2 className="mb-3 mt-6 text-lg font-semibold">Moderadores</h2>
+      <form
+        onSubmit={submitModeratorPromotion}
+        className="flex flex-col gap-3 rounded-xl border border-foreground/10 bg-surface p-5"
+      >
+        <label htmlFor="moderator-email" className="text-sm font-medium">
+          Correo de una cuenta con email verificado
+        </label>
+        <input
+          id="moderator-email"
+          type="email"
+          autoComplete="email"
+          required
+          value={moderatorEmail}
+          onChange={(event) => setModeratorEmail(event.target.value)}
+          className="rounded border border-foreground/20 bg-background px-3 py-2"
+        />
+        <button
+          type="submit"
+          disabled={moderatorPromotion.isPending}
+          className="self-start rounded-full bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {moderatorPromotion.isPending ? "Asignando…" : "Hacer moderador"}
+        </button>
+        {moderatorPromotion.error && (
+          <p role="alert" className="text-sm text-red-500">
+            {getErrorMessage(moderatorPromotion.error, "No se pudo asignar el rol de moderador.")}
+          </p>
+        )}
+        {moderatorMessage && <p role="status" className="text-sm text-green-700">{moderatorMessage}</p>}
       </form>
 
       <Link to="/admin/moderation" className="mt-4 inline-block text-sm text-primary hover:underline">

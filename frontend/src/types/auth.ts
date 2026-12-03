@@ -9,6 +9,7 @@ export interface RegisterInput {
   email: string;
   password: string;
   captchaToken: string;
+  termsAccepted: boolean;
 }
 
 export interface RegisterResult {

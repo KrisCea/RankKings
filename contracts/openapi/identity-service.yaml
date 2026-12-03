@@ -6,7 +6,8 @@ info:
     Contrato del servicio de identidad expuesto mediante el API Gateway.
     Las rutas se publican bajo /api. El gateway valida la sesión e inyecta
     X-User-Id para las operaciones autenticadas; los clientes no deben enviar
-    ni poder suplantar ese encabezado.
+    ni poder suplantar ese encabezado. Moderadores y administradores pueden
+    revisar reportes; solo administradores asignan roles.
 servers:
   - url: http://localhost:8080/api
     description: API Gateway local
@@ -14,6 +15,53 @@ tags:
   - name: Authentication
   - name: Users
 paths:
+  /admin/users/promote-moderator:
+    post:
+      tags: [Users]
+      operationId: promoteUserToModerator
+      summary: Asignar rol de moderador a una cuenta verificada
+      description: Solo un administrador puede asignar este rol a una cuenta registrada con correo verificado.
+      security:
+        - SessionCookie: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Rol de moderador asignado o ya existente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [username, role, changed]
+                properties:
+                  username:
+                    type: string
+                  role:
+                    type: string
+                    enum: [moderator, admin]
+                  changed:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /auth/register:
     post:
       tags: [Authentication]
@@ -381,7 +429,7 @@ components:
       enum: [individual, business]
     UserRole:
       type: string
-      enum: [user, admin]
+      enum: [user, moderator, admin]
     UserSummary:
       type: object
       additionalProperties: false

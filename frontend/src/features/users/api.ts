@@ -18,6 +18,27 @@ export interface AdminVerificationRequest {
   requestedAt: string;
 }
 
+export interface NotificationPreferences {
+  postsEnabled: boolean;
+  reviewsEnabled: boolean;
+}
+
+export interface UserNotification {
+  id: string;
+  activityType: "post" | "review";
+  actor: UserSummary;
+  postId: string;
+  itemId: string;
+  itemTitle: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface NotificationInbox {
+  notifications: UserNotification[];
+  unreadCount: number;
+}
+
 export async function getCurrentUser(): Promise<User | null> {
   try {
     const { data } = await api.get<User>("/users/me");
@@ -38,6 +59,36 @@ export async function toggleFollow(username: string): Promise<UserProfile> {
   return data;
 }
 
+export async function toggleFavorite(username: string): Promise<UserProfile> {
+  const { data } = await api.post<UserProfile>(`/users/${username}/favorite`);
+  return data;
+}
+
+export async function getNotificationPreferences(): Promise<NotificationPreferences> {
+  const { data } = await api.get<NotificationPreferences>("/users/me/notification-preferences");
+  return data;
+}
+
+export async function updateNotificationPreferences(
+  preferences: NotificationPreferences,
+): Promise<NotificationPreferences> {
+  const { data } = await api.put<NotificationPreferences>("/users/me/notification-preferences", preferences);
+  return data;
+}
+
+export async function getNotifications(): Promise<NotificationInbox> {
+  const { data } = await api.get<NotificationInbox>("/users/me/notifications");
+  return data;
+}
+
+export async function markNotificationRead(notificationId: string): Promise<void> {
+  await api.post(`/users/me/notifications/${encodeURIComponent(notificationId)}/read`);
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  await api.post("/users/me/notifications/read-all");
+}
+
 export async function getShareContacts(): Promise<UserSummary[]> {
   const { data } = await api.get<UserSummary[]>("/users/me/share-contacts");
   return data;
@@ -45,6 +96,11 @@ export async function getShareContacts(): Promise<UserSummary[]> {
 
 export async function promoteUserToAdmin(email: string): Promise<AdminAssignment> {
   const { data } = await api.post<AdminAssignment>("/admin/users/promote", { email });
+  return data;
+}
+
+export async function promoteUserToModerator(email: string): Promise<AdminAssignment> {
+  const { data } = await api.post<AdminAssignment>("/admin/users/promote-moderator", { email });
   return data;
 }
 

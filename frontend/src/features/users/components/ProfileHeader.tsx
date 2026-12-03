@@ -2,8 +2,10 @@ import { Link } from "react-router-dom";
 import { BadgeCheck, Bookmark } from "lucide-react";
 import Avatar from "../../../components/ui/Avatar";
 import FollowButton from "./FollowButton";
+import FavoriteButton from "./FavoriteButton";
 import { LIST_NAME } from "../../../constants/lists";
 import type { UserProfile } from "../../../types/user";
+import ReportButton from "../../reports/components/ReportButton";
 
 interface ProfileHeaderProps {
   profile: UserProfile;
@@ -48,7 +50,7 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
           {profile.bio && <p className="mt-2 text-sm text-foreground/80">{profile.bio}</p>}
         </div>
 
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
           {isOwnProfile ? (
             <Link
               to="/library"
@@ -58,7 +60,11 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
               {LIST_NAME}
             </Link>
           ) : (
-            <FollowButton profile={profile} />
+            <>
+              <FollowButton profile={profile} />
+              <FavoriteButton profile={profile} />
+              <ReportButton targetType="account" targetId={profile.id} targetOwnerId={profile.id} />
+            </>
           )}
         </div>
       </div>

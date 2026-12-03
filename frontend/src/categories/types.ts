@@ -9,6 +9,7 @@ export type CategoryId =
   | "podcasts"
   | "books"
   | "movies"
+  | "series"
   | "concerts"
   | "videogames"
   | "art"

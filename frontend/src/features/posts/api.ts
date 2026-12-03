@@ -143,6 +143,10 @@ export interface NewRankableItemInput {
   description?: string;
   year?: number;
   identifiers: Record<string, string>;
+  ownershipType?: "creator" | "representative";
+  contactEmail?: string;
+  officialLink?: string;
+  ownershipExplanation?: string;
 }
 
 export type NewPostInput =

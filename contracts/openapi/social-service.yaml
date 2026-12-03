@@ -21,7 +21,7 @@ paths:
       operationId: getModerationQueue
       summary: Listar contenido para moderación
       description: >-
-        Solo administradores. La cola excluye cargas de medios incompletas.
+        Solo moderadores y administradores. La cola excluye cargas de medios incompletas.
         Ordena por submittedAt descendente y usa cursor opaco.
       security:
         - SessionCookie: []
@@ -65,6 +65,134 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
+  /reports/posts/{postId}:
+    post:
+      tags: [Moderation]
+      operationId: reportPost
+      summary: Reportar una publicación
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PostId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportInput"
+      responses:
+        "201":
+          description: Reporte registrado para revisión.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportQueueItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /reports/accounts/{accountId}:
+    post:
+      tags: [Moderation]
+      operationId: reportAccount
+      summary: Reportar una cuenta
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportInput"
+      responses:
+        "201":
+          description: Reporte registrado para revisión.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportQueueItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/reports:
+    get:
+      tags: [Moderation]
+      operationId: getReportQueue
+      summary: Listar reportes para moderadores y administradores
+      security:
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ReportStatus"
+          default: pending
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Página de reportes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportQueuePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/reports/{reportId}/review:
+    post:
+      tags: [Moderation]
+      operationId: reviewReport
+      summary: Registrar la revisión de un reporte
+      security:
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewReportInput"
+      responses:
+        "200":
+          description: Reporte revisado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportQueueItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /admin/moderation/{type}/{id}/approve:
     post:
       tags: [Moderation]
@@ -841,15 +969,34 @@ components:
           type: object
           additionalProperties:
             type: string
+        ownershipType:
+          type: string
+          enum: [creator, representative]
+          description: Optional declaration that creates a pending administrative ownership claim.
+        contactEmail:
+          type: string
+          format: email
+          maxLength: 254
+        officialLink:
+          type: string
+          format: uri
+          description: Optional HTTPS official page for the rights holder.
+        ownershipExplanation:
+          type: string
+          maxLength: 2000
+          description: The claimant's relationship to the work; additional evidence is handled by email.
     CategoryId:
       type: string
-      enum: [music, podcasts, books, movies, concerts, videogames, art, boardgames]
+      enum: [music, podcasts, books, movies, series, concerts, videogames, art, boardgames]
     PostKind:
       type: string
       enum: [item, review]
     ModerationStatus:
       type: string
       enum: [approved, pending, rejected]
+    MediaType:
+      type: string
+      enum: [image, video, external]
     ModerationQueuePage:
       type: object
       required: [items, page]
@@ -1016,6 +1163,87 @@ components:
             username:
               type: string
         reason:
+          type: [string, "null"]
+    ReportCategory:
+      type: string
+      enum: [spam, harassment, hate, impersonation, copyright, inappropriate, other]
+    ReportStatus:
+      type: string
+      enum: [pending, reviewed, dismissed]
+    CreateReportInput:
+      type: object
+      additionalProperties: false
+      required: [category]
+      properties:
+        category:
+          $ref: "#/components/schemas/ReportCategory"
+        details:
+          type: string
+          maxLength: 2000
+    ReviewReportInput:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      properties:
+        decision:
+          type: string
+          enum: [reviewed, dismissed]
+        note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    ReportQueuePage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportQueueItem"
+        page:
+          type: object
+          required: [number, totalPages, hasMore]
+          properties:
+            number:
+              type: integer
+            totalPages:
+              type: integer
+            hasMore:
+              type: boolean
+    ReportQueueItem:
+      type: object
+      required: [id, targetType, targetId, targetLabel, category, status, submittedAt, reporterUsername]
+      properties:
+        id:
+          type: string
+        targetType:
+          type: string
+          enum: [post, account]
+        targetId:
+          type: string
+        targetLabel:
+          type: string
+        targetUsername:
+          type: [string, "null"]
+        targetAuthorUsername:
+          type: [string, "null"]
+        category:
+          $ref: "#/components/schemas/ReportCategory"
+        details:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        submittedAt:
+          type: string
+          format: date-time
+        reporterUsername:
+          type: string
+        reviewedAt:
+          type: [string, "null"]
+          format: date-time
+        reviewerUsername:
+          type: [string, "null"]
+        resolutionNote:
           type: [string, "null"]
     RejectModerationInput:
       type: object

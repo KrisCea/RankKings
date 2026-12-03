@@ -1,0 +1,59 @@
+.announcement-track {
+  animation: announcement-marquee-right 34s linear infinite;
+  animation-delay: 3s;
+  will-change: transform;
+}
+
+@keyframes announcement-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-track {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+.nav-press {
+  transition: transform 160ms ease;
+}
+
+.nav-press:active {
+  transform: scale(0.92);
+}
+
+.nav-press-icon {
+  transition: transform 180ms ease;
+}
+
+.nav-press:active .nav-press-bell {
+  transform: rotate(12deg);
+}
+
+.nav-press:active .nav-press-search {
+  transform: scale(1.2);
+}
+
+.nav-press:active .nav-press-theme {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-press,
+  .nav-press-icon {
+    transition: none;
+  }
+
+  .nav-press:active,
+  .nav-press:active .nav-press-icon {
+    transform: none;
+  }
+}

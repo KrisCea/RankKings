@@ -3,6 +3,7 @@ import type { Creator } from "./creator";
 import type { ExternalLink } from "./externalLink";
 
 export type VerificationStatus = "verified" | "partial" | "unverified";
+export type OwnershipStatus = "unclaimed" | "pending" | "approved" | "disputed" | "rejected";
 
 export interface RankableItem {
   id: string;
@@ -12,6 +13,8 @@ export interface RankableItem {
   creator: Creator;
   uploadedBy: string;
   moderationStatus: "pending" | "approved" | "rejected";
+  ownershipStatus: OwnershipStatus;
+  monetizationEligible: boolean;
   year?: number;
   coverUrl: string;
   identifiers: Record<string, string>;
