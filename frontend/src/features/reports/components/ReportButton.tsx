@@ -55,7 +55,13 @@ export default function ReportButton({ targetType, targetId, targetOwnerId }: Re
 
       <Modal
         open={open}
-        title={targetType === "post" ? "Reportar publicación" : "Reportar cuenta"}
+        title={
+          targetType === "post"
+            ? "Reportar publicación"
+            : targetType === "comment"
+              ? "Reportar comentario"
+              : "Reportar cuenta"
+        }
         onClose={() => {
           if (!submission.isPending) setOpen(false);
         }}

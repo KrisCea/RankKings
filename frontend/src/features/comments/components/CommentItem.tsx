@@ -1,9 +1,11 @@
 import { Heart } from "lucide-react";
 import Avatar from "../../../components/ui/Avatar";
+import AdminRoleBadge from "../../../components/ui/AdminRoleBadge";
 import DeleteContentButton from "../../../components/ui/DeleteContentButton";
 import UserHoverCard from "../../users/components/UserHoverCard";
 import type { Comment } from "../../../types/comment";
 import { deleteComment } from "../api";
+import ReportButton from "../../reports/components/ReportButton";
 
 interface CommentItemProps {
   comment: Comment;
@@ -48,6 +50,7 @@ export default function CommentItem({
             <UserHoverCard username={comment.author.username}>
               <span className="font-medium text-foreground">@{comment.author.username}</span>
             </UserHoverCard>{" "}
+            <AdminRoleBadge isAdmin={comment.author.isAdmin} />{" "}
             {comment.replyToUsername && (
               <span className="text-primary">@{comment.replyToUsername} </span>
             )}
@@ -75,13 +78,15 @@ export default function CommentItem({
               >
                 Responder
               </button>
+              <ReportButton targetType="comment" targetId={comment.id} targetOwnerId={comment.author.id} />
               <DeleteContentButton
                 ownerId={comment.author.id}
                 label="Eliminar comentario"
                 confirmationMessage={
                   "¿Eliminar este comentario? Se conservarán las respuestas y se mostrará como eliminado."
                 }
-                onDelete={() => deleteComment(comment.id)}
+                moderationReasonRequired
+                onDelete={(reason) => deleteComment(comment.id, reason)}
                 queryKeys={[
                   ["comments", comment.postId],
                   ["posts"],

@@ -188,7 +188,8 @@ export default function ItemPage() {
               label="Eliminar obra"
               showText
               confirmationMessage="¿Eliminar esta obra y sus publicaciones, reseñas, comentarios y archivos asociados? Esta acción no se puede deshacer."
-              onDelete={() => deletePost(item.postId)}
+              moderationReasonRequired
+              onDelete={(reason) => deletePost(item.postId, reason)}
               queryKeys={[
                 ["posts"],
                 ["featuredPosts"],

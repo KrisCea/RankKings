@@ -6,6 +6,7 @@ import PostMediaFrame from "./PostMediaFrame";
 import VerificationBadge from "./VerificationBadge";
 import RankableItemSummary from "./RankableItemSummary";
 import Avatar from "../../../components/ui/Avatar";
+import AdminRoleBadge from "../../../components/ui/AdminRoleBadge";
 import DeleteContentButton from "../../../components/ui/DeleteContentButton";
 import UserHoverCard from "../../users/components/UserHoverCard";
 import type { Post } from "../../../types/post";
@@ -81,6 +82,7 @@ export default function PostCard({
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground truncate">
               {post.author.displayName}
+              <AdminRoleBadge isAdmin={post.author.isAdmin} />
               {post.author.isVerified && (
                 <span className="ml-1 text-primary text-xs">●</span>
               )}
@@ -104,7 +106,8 @@ export default function PostCard({
               ? "¿Eliminar esta publicación?"
               : "¿Eliminar esta obra y sus publicaciones, reseñas, comentarios y archivos asociados? Esta acción no se puede deshacer."
           }
-          onDelete={() => deletePost(post.id)}
+          moderationReasonRequired
+          onDelete={(reason) => deletePost(post.id, reason)}
           queryKeys={[
             ["posts"],
             ["featuredPosts"],

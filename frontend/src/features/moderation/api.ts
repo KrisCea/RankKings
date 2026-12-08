@@ -2,7 +2,7 @@ import { api } from "../../lib/axios";
 
 export type ModerationStatus = "pending" | "approved" | "rejected";
 export type ModerationContentType = "item" | "post" | "review" | "comment" | "media";
-export type ModerationTypeFilter = "all" | ModerationContentType;
+export type ModerationTypeFilter = "all" | Exclude<ModerationContentType, "comment">;
 
 interface ModerationAuthor {
   id: string;
@@ -96,6 +96,33 @@ export interface ModerationDecision {
   reason: string | null;
 }
 
+export interface AiFlaggedModerationComment extends ModerationEntryBase {
+  type: "comment";
+  content: {
+    postId: string;
+    parentId: string | null;
+    text: string;
+    kind: "comment" | "review";
+    itemId?: string;
+    authorScore?: number | null;
+  };
+  ai: {
+    confidence: number | null;
+    reason: string | null;
+    modelVersion: string | null;
+    analyzedAt: string | null;
+  };
+}
+
+export interface AiModerationQueuePage {
+  items: AiFlaggedModerationComment[];
+  page: {
+    page: number;
+    limit: number;
+    hasMore: boolean;
+  };
+}
+
 export async function getModerationQueue(input: {
   status: ModerationStatus;
   type: ModerationTypeFilter;
@@ -106,6 +133,27 @@ export async function getModerationQueue(input: {
     params: input,
   });
   return data;
+}
+
+export async function getAiModerationQueue(input: {
+  page: number;
+  limit: number;
+}): Promise<AiModerationQueuePage> {
+  const { data } = await api.get<AiModerationQueuePage>("/admin/moderation/ai-comments", {
+    params: input,
+  });
+  return data;
+}
+
+export async function reviewAiFlaggedComment(
+  id: string,
+  decision: "confirmed" | "dismissed",
+  reason?: string
+): Promise<void> {
+  await api.post(`/admin/moderation/ai-comments/${encodeURIComponent(id)}/review`, {
+    decision,
+    reason,
+  });
 }
 
 export async function approveModerationItem(

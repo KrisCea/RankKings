@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useClickOutside } from "../../hooks/useClickOutside";
-import { getNotifications, markAllNotificationsRead, markNotificationRead } from "../../features/users/api";
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type UserNotification,
+} from "../../features/users/api";
 import { useCurrentUser } from "../../features/users/hooks/useCurrentUser";
 import { getErrorMessage } from "../../lib/errors";
 
@@ -32,12 +37,14 @@ export default function NotificationsMenu() {
 
   useClickOutside(ref, () => setOpen(false));
 
-  async function openNotification(id: string, itemId: string) {
+  async function openNotification(notification: UserNotification) {
     if (readOne.isPending) return;
     try {
-      await readOne.mutateAsync(id);
+      await readOne.mutateAsync(notification.id);
       setOpen(false);
-      navigate(`/item/${itemId}`);
+      if (notification.itemId) {
+        navigate(`/item/${notification.itemId}`);
+      }
     } catch {
       // The mutation error is rendered in the open notification panel.
     }
@@ -89,26 +96,43 @@ export default function NotificationsMenu() {
             <p className="px-4 py-6 text-center text-sm text-foreground/60">{t("notifications.loading")}</p>
           ) : data?.notifications.length ? (
             <ul>
-              {data.notifications.map((notification) => (
+              {data.notifications.map((notification) => {
+                const isModerationDeletion = notification.activityType === "moderation-deletion";
+                return (
                 <li key={notification.id}>
                   <button
                     type="button"
-                    onClick={() => void openNotification(notification.id, notification.itemId)}
+                    onClick={() => void openNotification(notification)}
                     className={`w-full px-4 py-3 text-left hover:bg-surface ${
                       notification.readAt ? "" : "bg-primary/5"
                     }`}
                   >
-                    <span className="block text-sm text-foreground">
-                      <strong>{notification.actor.displayName}</strong>{" "}
-                      {t(`notifications.${notification.activityType}`)}{" "}
-                      <strong>{notification.itemTitle}</strong>
-                    </span>
+                    {isModerationDeletion ? (
+                      <>
+                        <span className="block text-sm text-foreground">
+                          <strong>{notification.actor.displayName}</strong>{" "}
+                          {t("notifications.moderationDeletion")}
+                        </span>
+                        {notification.moderationReason && (
+                          <span className="mt-1 block text-sm text-foreground/80">
+                            {t("notifications.moderationReason")}: {notification.moderationReason}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="block text-sm text-foreground">
+                        <strong>{notification.actor.displayName}</strong>{" "}
+                        {t(`notifications.${notification.activityType}`)}{" "}
+                        <strong>{notification.itemTitle}</strong>
+                      </span>
+                    )}
                     <span className="mt-1 block text-xs text-foreground/50">
                       {new Date(notification.createdAt).toLocaleString()}
                     </span>
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           ) : (
             <p className="px-4 py-6 text-center text-sm text-foreground/60">{t("notifications.empty")}</p>

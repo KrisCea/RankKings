@@ -109,6 +109,18 @@ const resources = {
         empty: "Todavía no tienes notificaciones.",
         post: "publicó una nueva obra:",
         review: "escribió una reseña de:",
+        moderationDeletion: "eliminó tu contenido por moderación.",
+        moderationReason: "Motivo",
+      },
+      author: {
+        adminBadge: "Admin de Rankkings",
+      },
+      comments: {
+        showAiFlagged: "Mostrar comentarios que la IA marcó como sospechosos",
+        hideAiFlagged: "Ocultar comentarios señalados por IA",
+        aiFlaggedNotice: "La IA los señaló para revisión. La señal no confirma que infrinjan las normas.",
+        aiFlaggedEmpty: "No hay comentarios señalados por IA en este momento.",
+        aiFlaggedError: "No se pudieron cargar los comentarios señalados por IA.",
       },
       feed: {
         posts: "Posteos",
@@ -251,6 +263,18 @@ const resources = {
         empty: "You don't have notifications yet.",
         post: "published a new work:",
         review: "wrote a review of:",
+        moderationDeletion: "removed your content for a moderation reason.",
+        moderationReason: "Reason",
+      },
+      author: {
+        adminBadge: "Rankkings admin",
+      },
+      comments: {
+        showAiFlagged: "Show comments flagged as suspicious by AI",
+        hideAiFlagged: "Hide comments flagged by AI",
+        aiFlaggedNotice: "AI flagged these for review. The flag does not confirm a policy violation.",
+        aiFlaggedEmpty: "There are no comments flagged by AI right now.",
+        aiFlaggedError: "Could not load comments flagged by AI.",
       },
       feed: {
         posts: "Posts",

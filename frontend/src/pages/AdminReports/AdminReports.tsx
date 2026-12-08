@@ -61,7 +61,7 @@ export default function AdminReports() {
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">Reportes</h1>
         <p className="mt-1 text-sm text-foreground/60">
-          Revisa reportes de publicaciones y cuentas. La decisión queda registrada para el equipo.
+          Revisa reportes de publicaciones, comentarios y cuentas. La decisión queda registrada para el equipo.
         </p>
       </header>
 
@@ -109,9 +109,13 @@ export default function AdminReports() {
           const category = REPORT_CATEGORIES.find((item) => item.value === report.category)?.label ?? report.category;
           const targetLink = report.targetType === "post"
             ? `/post/${encodeURIComponent(report.targetId)}`
-            : report.targetUsername
-              ? `/profile/${encodeURIComponent(report.targetUsername)}`
-              : null;
+            : report.targetType === "comment"
+              ? report.targetPostId
+                ? `/post/${encodeURIComponent(report.targetPostId)}`
+                : null
+              : report.targetUsername
+                ? `/profile/${encodeURIComponent(report.targetUsername)}`
+                : null;
           const active = reviewing?.id === report.id;
 
           return (
@@ -119,9 +123,15 @@ export default function AdminReports() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-wide text-foreground/50">
-                    Reporte de {report.targetType === "post" ? "publicación" : "cuenta"} · {report.status}
+                    Reporte de {
+                      report.targetType === "post"
+                        ? "publicación"
+                        : report.targetType === "comment"
+                          ? "comentario"
+                          : "cuenta"
+                    } · {report.status}
                   </p>
-                  <h2 className="mt-1 font-semibold">{report.targetLabel}</h2>
+                  <h2 className="mt-1 break-words whitespace-pre-wrap font-semibold">{report.targetLabel}</h2>
                   <p className="mt-1 text-sm text-foreground/60">
                     {category} · Reportado por @{report.reporterUsername} · {new Date(report.submittedAt).toLocaleString()}
                   </p>
@@ -132,7 +142,11 @@ export default function AdminReports() {
                     <p className="text-sm text-foreground/60">Autor: @{report.targetAuthorUsername}</p>
                   )}
                 </div>
-                {targetLink && <Link to={targetLink} className="text-sm text-primary hover:underline">Ver contenido</Link>}
+                {targetLink && (
+                  <Link to={targetLink} className="text-sm text-primary hover:underline">
+                    {report.targetType === "comment" ? "Ver comentario" : "Ver contenido"}
+                  </Link>
+                )}
               </div>
               {report.details && <p className="mt-3 whitespace-pre-wrap text-sm">{report.details}</p>}
               {report.resolutionNote && (

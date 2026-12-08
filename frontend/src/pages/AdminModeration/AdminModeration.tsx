@@ -8,8 +8,11 @@ import { deletePost, deleteReview } from "../../features/posts/api";
 import { useCurrentUser } from "../../features/users/hooks/useCurrentUser";
 import {
   approveModerationItem,
+  getAiModerationQueue,
   getModerationQueue,
   rejectModerationItem,
+  reviewAiFlaggedComment,
+  type AiFlaggedModerationComment,
   type ModerationContentType,
   type ModerationQueueItem,
   type ModerationStatus,
@@ -76,6 +79,9 @@ export default function AdminModeration() {
   const [type, setType] = useState<ModerationTypeFilter>("all");
   const [rejecting, setRejecting] = useState<{ type: ModerationContentType; id: string } | null>(null);
   const [reason, setReason] = useState("");
+  const [section, setSection] = useState<"queue" | "ai">("queue");
+  const [confirmingAiId, setConfirmingAiId] = useState<string | null>(null);
+  const [aiReason, setAiReason] = useState("");
 
   const queryKey = ["adminModeration", status, type] as const;
   const queue = useInfiniteQuery({
@@ -92,7 +98,16 @@ export default function AdminModeration() {
       lastPage.page.hasMore && lastPage.page.nextCursor
         ? lastPage.page.nextCursor
         : undefined,
-    enabled: user?.role === "admin" || user?.role === "moderator",
+    enabled: (user?.role === "admin" || user?.role === "moderator") && section === "queue",
+  });
+
+  const aiQueue = useInfiniteQuery({
+    queryKey: ["adminModerationAI"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => getAiModerationQueue({ page: pageParam, limit: PAGE_SIZE }),
+    getNextPageParam: (lastPage) =>
+      lastPage.page.hasMore ? lastPage.page.page + 1 : undefined,
+    enabled: (user?.role === "admin" || user?.role === "moderator") && section === "ai",
   });
 
   const decision = useMutation({
@@ -112,6 +127,20 @@ export default function AdminModeration() {
     },
     onError: async () => {
       await queryClient.invalidateQueries({ queryKey: ["adminModeration"] });
+    },
+  });
+
+  const aiReview = useMutation({
+    mutationFn: (input: { id: string; decision: "confirmed" | "dismissed"; reason?: string }) =>
+      reviewAiFlaggedComment(input.id, input.decision, input.reason),
+    onSuccess: async () => {
+      setConfirmingAiId(null);
+      setAiReason("");
+      await queryClient.invalidateQueries({ queryKey: ["adminModerationAI"] });
+      await queryClient.invalidateQueries({ queryKey: ["adminModeration"] });
+    },
+    onError: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["adminModerationAI"] });
     },
   });
 
@@ -139,6 +168,7 @@ export default function AdminModeration() {
   }
 
   const items = queue.data?.pages.flatMap((page) => page.items) ?? [];
+  const aiItems = aiQueue.data?.pages.flatMap((page) => page.items) ?? [];
 
   function submitRejection(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -146,18 +176,181 @@ export default function AdminModeration() {
     decision.mutate({ action: "reject", ...rejecting, reason: reason.trim() });
   }
 
+  function submitAiConfirmation(
+    event: React.FormEvent<HTMLFormElement>,
+    item: AiFlaggedModerationComment
+  ) {
+    event.preventDefault();
+    if (!aiReason.trim()) return;
+    aiReview.mutate({ id: item.id, decision: "confirmed", reason: aiReason.trim() });
+  }
+
   return (
     <section className="mx-auto max-w-3xl">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">Moderación</h1>
         <p className="mt-1 text-sm text-foreground/60">
-          Revisa Rankable Items y, si aún existen, registros antiguos que ya estaban pendientes.
+          Revisa publicaciones y obras pendientes. Los comentarios solo se revisan si la IA los señala o alguien los reporta.
         </p>
         <Link to="/admin/reports" className="mt-2 inline-block text-sm text-primary hover:underline">
-          Revisar reportes de publicaciones y cuentas
+          Revisar reportes de publicaciones, comentarios y cuentas
         </Link>
       </header>
 
+      <div className="mb-5 flex gap-2 border-b border-foreground/10">
+        <button
+          type="button"
+          aria-pressed={section === "queue"}
+          onClick={() => setSection("queue")}
+          className={`border-b-2 px-3 py-2 text-sm ${section === "queue" ? "border-primary font-medium" : "border-transparent text-foreground/60"}`}
+        >
+          Cola de moderación
+        </button>
+        <button
+          type="button"
+          aria-pressed={section === "ai"}
+          onClick={() => setSection("ai")}
+          className={`border-b-2 px-3 py-2 text-sm ${section === "ai" ? "border-primary font-medium" : "border-transparent text-foreground/60"}`}
+        >
+          Funciones IA
+        </button>
+      </div>
+
+      {section === "ai" && (
+        <section aria-label="Comentarios señalados por IA">
+          <p className="mb-4 text-sm text-foreground/60">
+            Estas predicciones son señales para revisión humana; por sí solas no ocultan ni rechazan comentarios.
+          </p>
+          {aiQueue.isLoading && (
+            <p role="status" className="py-10 text-center text-foreground/60">
+              Cargando sugerencias de IA…
+            </p>
+          )}
+          {aiQueue.error && (
+            <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-500">
+              {getErrorMessage(aiQueue.error, "No se pudieron cargar las sugerencias de IA.")}
+            </div>
+          )}
+          {aiReview.error && (
+            <p role="alert" className="mb-4 text-sm text-red-500">
+              {getDecisionErrorMessage(aiReview.error)}
+            </p>
+          )}
+          {!aiQueue.isLoading && !aiQueue.error && aiItems.length === 0 && (
+            <p className="rounded-xl border border-foreground/10 bg-surface p-8 text-center text-sm text-foreground/60">
+              No hay comentarios señalados pendientes de revisión.
+            </p>
+          )}
+          <div className="flex flex-col gap-3">
+            {aiItems.map((item) => {
+              const isConfirming = confirmingAiId === item.id;
+              const context = item.content.kind === "review" && item.content.itemId
+                ? `/item/${item.content.itemId}`
+                : `/post/${item.content.postId}`;
+              return (
+                <article key={item.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-foreground/50">
+                        {item.content.kind === "review" ? "Reseña" : "Comentario"} · Posible infracción
+                      </p>
+                      <p className="mt-1 text-sm text-foreground/70">
+                        Por @{item.author.username} · {new Date(item.submittedAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <Link to={context} className="text-sm text-primary hover:underline">
+                      Ver contexto
+                    </Link>
+                  </div>
+                  <p className="mt-3 whitespace-pre-wrap break-words text-sm text-foreground/80">
+                    {item.content.text}
+                  </p>
+                  <div className="mt-3 text-xs text-foreground/60">
+                    <p>
+                      Confianza del modelo: {item.ai.confidence === null
+                        ? "No informada"
+                        : `${Math.round(item.ai.confidence * 100)}%`}
+                    </p>
+                    {item.ai.reason && <p className="mt-1">Señal: {item.ai.reason}</p>}
+                    {item.ai.modelVersion && <p className="mt-1">Modelo: {item.ai.modelVersion}</p>}
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={aiReview.isPending}
+                      onClick={() => aiReview.mutate({ id: item.id, decision: "dismissed" })}
+                      className="rounded-full border border-foreground/20 px-4 py-2 text-sm disabled:opacity-50"
+                    >
+                      Marcar como falso positivo
+                    </button>
+                    {!isConfirming && (
+                      <button
+                        type="button"
+                        disabled={aiReview.isPending}
+                        onClick={() => {
+                          setConfirmingAiId(item.id);
+                          setAiReason("");
+                        }}
+                        className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                      >
+                        Confirmar infracción
+                      </button>
+                    )}
+                    {isConfirming && (
+                      <form
+                        onSubmit={(event) => submitAiConfirmation(event, item)}
+                        className="mt-2 flex w-full flex-col gap-2"
+                      >
+                        <label className="flex flex-col gap-1 text-sm">
+                          Motivo de la infracción
+                          <textarea
+                            required
+                            maxLength={1000}
+                            rows={3}
+                            value={aiReason}
+                            onChange={(event) => setAiReason(event.target.value)}
+                            className="rounded border border-foreground/20 bg-background p-2"
+                          />
+                        </label>
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            disabled={aiReview.isPending || !aiReason.trim()}
+                            className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                          >
+                            Confirmar y rechazar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={aiReview.isPending}
+                            onClick={() => setConfirmingAiId(null)}
+                            className="rounded-full border border-foreground/20 px-4 py-2 text-sm"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {aiQueue.hasNextPage && (
+            <button
+              type="button"
+              disabled={aiQueue.isFetchingNextPage}
+              onClick={() => aiQueue.fetchNextPage()}
+              className="mt-5 w-full rounded-full border border-foreground/20 px-4 py-2 text-sm hover:bg-surface disabled:opacity-50"
+            >
+              {aiQueue.isFetchingNextPage ? "Cargando…" : "Cargar más"}
+            </button>
+          )}
+        </section>
+      )}
+
+      {section === "queue" && (
+        <>
       <div className="mb-5 flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">
           Estado
@@ -190,7 +383,6 @@ export default function AdminModeration() {
             <option value="item">Rankable Items</option>
             <option value="post">Publicaciones</option>
             <option value="review">Reseñas</option>
-            <option value="comment">Comentarios</option>
             <option value="media">Adjuntos</option>
           </select>
         </label>
@@ -224,11 +416,11 @@ export default function AdminModeration() {
           const isRejecting = rejecting?.type === item.type && rejecting.id === item.id;
           const link = contextLink(item);
           const deleteAction = item.type === "post"
-            ? () => deletePost(item.id)
+            ? (reason?: string) => deletePost(item.id, reason)
             : item.type === "review"
-              ? () => deleteReview(item.content.postId, item.id)
+              ? (reason?: string) => deleteReview(item.content.postId, item.id, reason)
               : item.type === "comment"
-                ? () => deleteComment(item.id)
+                ? (reason?: string) => deleteComment(item.id, reason)
                 : undefined;
 
           return (
@@ -253,6 +445,7 @@ export default function AdminModeration() {
                     ownerId={item.author.id}
                     label="Eliminar"
                     confirmationMessage="¿Eliminar este contenido? Esta acción no se puede deshacer."
+                    moderationReasonRequired
                     onDelete={deleteAction}
                     queryKeys={[
                       ["adminModeration"],
@@ -363,6 +556,8 @@ export default function AdminModeration() {
         >
           {queue.isFetchingNextPage ? "Cargando…" : "Cargar más"}
         </button>
+      )}
+        </>
       )}
     </section>
   );

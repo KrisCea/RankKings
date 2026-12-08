@@ -11,9 +11,11 @@ export interface Comment {
     id: string;
     username: string;
     avatarUrl: string;
+    isAdmin?: boolean;
   };
   text: string;
   isDeleted?: boolean;
+  isAiFlagged?: boolean;
   likesCount: number;
   likedByCurrentUser: boolean;
   createdAt: string;

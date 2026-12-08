@@ -9,6 +9,7 @@ export interface UserSummary {
   avatarUrl: string;
   accountType: AccountType;
   isVerified: boolean;
+  isAdmin?: boolean;
 }
 
 export interface User extends UserSummary {

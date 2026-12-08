@@ -1,6 +1,6 @@
 import { api } from "../../lib/axios";
 
-export type ReportTargetType = "post" | "account";
+export type ReportTargetType = "post" | "comment" | "account";
 export type ReportCategory =
   | "spam"
   | "harassment"
@@ -26,6 +26,7 @@ export interface ReportQueueItem {
   id: string;
   targetType: ReportTargetType;
   targetId: string;
+  targetPostId: string | null;
   targetLabel: string;
   targetUsername: string | null;
   targetAuthorUsername: string | null;
@@ -53,7 +54,12 @@ export async function createReport(
   targetId: string,
   input: { category: ReportCategory; details: string }
 ): Promise<void> {
-  await api.post(`/reports/${targetType === "post" ? "posts" : "accounts"}/${encodeURIComponent(targetId)}`, input);
+  const targetPath: Record<ReportTargetType, string> = {
+    post: "posts",
+    comment: "comments",
+    account: "accounts",
+  };
+  await api.post(`/reports/${targetPath[targetType]}/${encodeURIComponent(targetId)}`, input);
 }
 
 export async function getReportQueue(status: ReportStatus, page: number): Promise<ReportQueuePage> {

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useComments } from "../hooks/useComments";
+import { useAiFlaggedComments } from "../hooks/useAiFlaggedComments";
 import { useAddComment } from "../hooks/useAddComment";
 import { useToggleCommentLike } from "../hooks/useToggleCommentLike";
 import { useCurrentUser } from "../../users/hooks/useCurrentUser";
@@ -9,6 +11,7 @@ import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import CommentList from "./CommentList";
 import CommentInput from "./CommentInput";
 import type { Comment } from "../../../types/comment";
+import { getErrorMessage } from "../../../lib/errors";
 
 interface CommentsPanelProps {
   postId: string | null;
@@ -22,12 +25,15 @@ interface ReplyTarget {
 
 export default function CommentsPanel({ postId, onClose }: CommentsPanelProps) {
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
+  const [showAiFlagged, setShowAiFlagged] = useState(false);
   const location = useLocation();
+  const { t } = useTranslation();
 
   const { data: user, isLoading: userLoading } = useCurrentUser();
   const requireAuth = useRequireAuth();
 
   const { data: comments, isLoading } = useComments(postId);
+  const aiFlaggedComments = useAiFlaggedComments(postId, showAiFlagged);
   const addComment = useAddComment(postId ?? "");
   const toggleLike = useToggleCommentLike(postId ?? "");
 
@@ -83,6 +89,38 @@ export default function CommentsPanel({ postId, onClose }: CommentsPanelProps) {
             onToggleLike={requireAuth((id: string) => toggleLike.mutate(id))}
             onReply={handleReply}
           />
+          <section className="border-t border-foreground/10 py-3">
+            <button
+              type="button"
+              aria-expanded={showAiFlagged}
+              aria-controls="ai-flagged-comments"
+              onClick={() => setShowAiFlagged((visible) => !visible)}
+              className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm text-foreground/70 hover:text-foreground"
+            >
+              <span>{t(showAiFlagged ? "comments.hideAiFlagged" : "comments.showAiFlagged")}</span>
+              {showAiFlagged ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+            {showAiFlagged && (
+              <div id="ai-flagged-comments" className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3">
+                <p className="py-2 text-xs text-foreground/60">
+                  {t("comments.aiFlaggedNotice")}
+                </p>
+                {aiFlaggedComments.error ? (
+                  <p role="alert" className="py-3 text-sm text-red-500">
+                    {getErrorMessage(aiFlaggedComments.error, t("comments.aiFlaggedError"))}
+                  </p>
+                ) : (
+                  <CommentList
+                    comments={aiFlaggedComments.data ?? []}
+                    isLoading={aiFlaggedComments.isLoading}
+                    onToggleLike={requireAuth((id: string) => toggleLike.mutate(id))}
+                    onReply={handleReply}
+                    emptyMessage={t("comments.aiFlaggedEmpty")}
+                  />
+                )}
+              </div>
+            )}
+          </section>
         </div>
 
         <div className="px-4 pb-4">

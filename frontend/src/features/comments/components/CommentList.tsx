@@ -7,6 +7,7 @@ interface CommentListProps {
   isLoading: boolean;
   onToggleLike: (commentId: string) => void;
   onReply: (comment: Comment) => void;
+  emptyMessage?: string;
 }
 
 export default function CommentList({
@@ -14,6 +15,7 @@ export default function CommentList({
   isLoading,
   onToggleLike,
   onReply,
+  emptyMessage = "Sé el primero en comentar.",
 }: CommentListProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -40,12 +42,13 @@ export default function CommentList({
   if (comments.length === 0) {
     return (
       <p className="text-sm text-foreground/50 text-center py-6">
-        Sé el primero en comentar.
+        {emptyMessage}
       </p>
     );
   }
 
-  const topLevel = comments.filter((c) => !c.parentId);
+  const commentIds = new Set(comments.map((comment) => comment.id));
+  const topLevel = comments.filter((comment) => !comment.parentId || !commentIds.has(comment.parentId));
 
   const repliesByParent: Record<string, Comment[]> = {};
   for (const c of comments) {
@@ -67,6 +70,7 @@ export default function CommentList({
               comment={comment}
               onToggleLike={onToggleLike}
               onReply={handleReply}
+              isReply={Boolean(comment.parentId)}
             />
 
             {replies.length > 0 && (

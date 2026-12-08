@@ -25,11 +25,12 @@ export interface NotificationPreferences {
 
 export interface UserNotification {
   id: string;
-  activityType: "post" | "review";
+  activityType: "post" | "review" | "moderation-deletion";
   actor: UserSummary;
-  postId: string;
-  itemId: string;
-  itemTitle: string;
+  postId: string | null;
+  itemId: string | null;
+  itemTitle: string | null;
+  moderationReason: string | null;
   createdAt: string;
   readAt: string | null;
 }

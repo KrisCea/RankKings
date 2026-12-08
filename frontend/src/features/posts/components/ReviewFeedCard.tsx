@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Heart, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Avatar from "../../../components/ui/Avatar";
+import AdminRoleBadge from "../../../components/ui/AdminRoleBadge";
 import type { Post } from "../../../types/post";
 
 interface ReviewFeedCardProps {
@@ -24,7 +25,10 @@ export default function ReviewFeedCard({ post, onToggleLike, likePending }: Revi
           <Avatar src={post.author.avatarUrl} alt={post.author.displayName} size={36} />
         </Link>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">{post.author.displayName}</p>
+          <p className="truncate text-sm font-medium text-foreground">
+            {post.author.displayName}
+            <AdminRoleBadge isAdmin={post.author.isAdmin} />
+          </p>
           <p className="text-xs text-foreground/50">@{post.author.username}</p>
         </div>
         <span className="ml-auto rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">

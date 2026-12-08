@@ -18,8 +18,8 @@ export async function getPostById(postId: string): Promise<Post> {
   return data;
 }
 
-export async function deletePost(postId: string): Promise<void> {
-  await api.delete(`/posts/${encodeURIComponent(postId)}`);
+export async function deletePost(postId: string, reason?: string): Promise<void> {
+  await api.delete(`/posts/${encodeURIComponent(postId)}`, reason ? { data: { reason } } : undefined);
 }
 
 export async function getReviewsForItem(itemId: string): Promise<Review[]> {
@@ -74,9 +74,10 @@ export async function addReview(
   return data;
 }
 
-export async function deleteReview(postId: string, reviewId: string): Promise<void> {
+export async function deleteReview(postId: string, reviewId: string, reason?: string): Promise<void> {
   await api.delete(
-    `/posts/${encodeURIComponent(postId)}/reviews/${encodeURIComponent(reviewId)}`
+    `/posts/${encodeURIComponent(postId)}/reviews/${encodeURIComponent(reviewId)}`,
+    reason ? { data: { reason } } : undefined
   );
 }
 

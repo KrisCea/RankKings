@@ -1,6 +1,7 @@
 import { Heart, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import Avatar from "../../../components/ui/Avatar";
+import AdminRoleBadge from "../../../components/ui/AdminRoleBadge";
 import DeleteContentButton from "../../../components/ui/DeleteContentButton";
 import UserHoverCard from "../../users/components/UserHoverCard";
 import type { RankableItem } from "../../../types/rankableItem";
@@ -24,6 +25,7 @@ export default function ReviewCard({ review, item, onToggleLike }: ReviewCardPro
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-foreground">
             @{review.author.username}
+            <AdminRoleBadge isAdmin={review.author.isAdmin} />
           </p>
           <p className="text-xs text-foreground/50">
             {new Date(review.createdAt).toLocaleDateString()}
@@ -39,7 +41,8 @@ export default function ReviewCard({ review, item, onToggleLike }: ReviewCardPro
           ownerId={review.author.id}
           label="Eliminar reseña"
           confirmationMessage="¿Eliminar esta reseña?"
-          onDelete={() => deleteReview(review.postId, review.id)}
+          moderationReasonRequired
+          onDelete={(reason) => deleteReview(review.postId, review.id, reason)}
           queryKeys={[
             ["posts"],
             ["featuredPosts"],
